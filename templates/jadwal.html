@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Jadwal Kuliah - StudyMate{% endblock %}
+{% block heading %}Jadwal Kuliah{% endblock %}
+{% block subheading %}Susun rutinitas kuliahmu agar tidak ada kelas yang terlewat.{% endblock %}
+
+{% block content %}
+<details class="card form-details">
+    <summary class="details-summary">
+        <span class="btn btn-primary">Tambah jadwal</span>
+        <span class="muted">Isi detail kelas, lalu simpan.</span>
+    </summary>
+    <form method="post" class="form form-grid">
+        <div class="field">
+            <label for="judul">Nama jadwal</label>
+            <input type="text" id="judul" name="judul" placeholder="Contoh: Kuliah Algoritma" required>
+        </div>
+        <div class="field">
+            <label for="mata_kuliah">Mata kuliah</label>
+            <input type="text" id="mata_kuliah" name="mata_kuliah" placeholder="Contoh: Algoritma & Struktur Data">
+        </div>
+        <div class="field">
+            <label for="hari">Hari</label>
+            <select id="hari" name="hari">
+                {% for hari in NAMA_HARI %}
+                <option value="{{ hari }}" {% if hari == hari_ini %}selected{% endif %}>{{ hari }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="field">
+            <label for="ruang">Ruang</label>
+            <input type="text" id="ruang" name="ruang" placeholder="Contoh: Lab 3 / B.201">
+        </div>
+        <div class="field">
+            <label for="jam_mulai">Jam mulai</label>
+            <input type="time" id="jam_mulai" name="jam_mulai" required>
+        </div>
+        <div class="field">
+            <label for="jam_selesai">Jam selesai</label>
+            <input type="time" id="jam_selesai" name="jam_selesai" required>
+        </div>
+        <div class="field field-full">
+            <label for="deskripsi">Catatan (opsional)</label>
+            <textarea id="deskripsi" name="deskripsi" rows="2" placeholder="Contoh: bawa laptop dan buku catatan"></textarea>
+        </div>
+        <div class="form-actions field-full">
+            <button type="submit" class="btn btn-primary">Simpan jadwal</button>
+        </div>
+    </form>
+</details>
+
+<div class="section-head">
+    <div>
+        <h3>Jadwal mingguan</h3>
+        <p class="muted">{{ daftar|length }} jadwal tersimpan.</p>
+    </div>
+</div>
+
+{% if daftar %}
+<div class="item-list">
+    {% for item in daftar %}
+    <article class="item-card {% if item.selesai %}is-done{% endif %}">
+        <span class="item-accent" style="background: {{ item.warna }}"></span>
+        <div class="item-body">
+            <div class="item-head">
+                <h4>{{ item.judul }}</h4>
+                {% if item.hari == hari_ini and not item.selesai %}
+                <span class="chip chip-info">Hari ini</span>
+                {% endif %}
+                {% if item.selesai %}
+                <span class="chip chip-success">Selesai</span>
+                {% endif %}
+            </div>
+            <p class="item-meta">{{ item.ringkasan }}</p>
+            {% if item.deskripsi %}
+            <p class="item-desc">{{ item.deskripsi }}</p>
+            {% endif %}
+        </div>
+        <div class="item-actions">
+            <form method="post" action="{{ url_for('aktivitas_status', aktivitas_id=item.id) }}">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                    {% if item.selesai %}Aktifkan{% else %}Tandai selesai{% endif %}
+                </button>
+            </form>
+            <form method="post" action="{{ url_for('aktivitas_hapus', aktivitas_id=item.id) }}" data-confirm="Hapus jadwal ini?">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Hapus</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+    <span class="empty-mark">J</span>
+    <h4>Jadwal masih kosong</h4>
+    <p>Tambahkan kelas pertamamu supaya dashboard bisa menampilkan agenda hari ini.</p>
+</div>
+{% endif %}
+{% endblock %}

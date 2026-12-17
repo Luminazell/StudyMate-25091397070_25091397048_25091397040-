@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}StudyMate{% endblock %}</title>
+    <meta name="description" content="StudyMate - aplikasi pengelola aktivitas akademik mahasiswa.">
+    <link rel="icon" type="image/png" href="{{ url_for('static', filename='img/favicon.png') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-timer-user="{{ session.get('user_id', '') }}"
+      data-timer-url="{{ url_for('timer') }}"
+      data-timer-simpan-url="{{ url_for('timer_selesai') }}"
+      data-timer-redirect-url="{{ url_for('statistik') }}">
+    <div class="toast-container" id="toastContainer">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% for category, message in messages %}
+                <div class="toast toast-{{ category }}">
+                    <span>{{ message }}</span>
+                    <button type="button" class="toast-close" aria-label="Tutup">&times;</button>
+                </div>
+            {% endfor %}
+        {% endwith %}
+    </div>
+
+    {% if session.get('user_id') %}
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="brand">
+                <img class="brand-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo StudyMate">
+                <div class="brand-text">
+                    <strong>Study<span class="mate">Mate</span></strong>
+                    <small>Buku catatan kuliah</small>
+                </div>
+            </div>
+
+            <nav class="nav">
+                <a href="{{ url_for('dashboard') }}" class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>
+                    <span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('jadwal') }}" class="nav-link {% if request.endpoint == 'jadwal' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg>
+                    <span>Jadwal Kuliah</span>
+                </a>
+                <a href="{{ url_for('tugas') }}" class="nav-link {% if request.endpoint == 'tugas' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 5h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1"/><rect x="9" y="3" width="6" height="4" rx="1.5"/><path d="M8 12h8M8 16h5"/></svg>
+                    <span>Tugas</span>
+                </a>
+                <a href="{{ url_for('ujian') }}" class="nav-link {% if request.endpoint == 'ujian' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3 2 8l10 5 10-5-10-5Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 8v6"/></svg>
+                    <span>Ujian</span>
+                </a>
+                <a href="{{ url_for('target') }}" class="nav-link {% if request.endpoint == 'target' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+                    <span>Target Belajar</span>
+                </a>
+                <a href="{{ url_for('timer') }}" class="nav-link {% if request.endpoint in ('timer', 'timer_selesai') %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6M12 5V2M19 6l1.5 1.5"/></svg>
+                    <span>Timer Belajar</span>
+                </a>
+                <a href="{{ url_for('statistik') }}" class="nav-link {% if request.endpoint == 'statistik' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+                    <span>Statistik</span>
+                </a>
+                <a href="{{ url_for('achievement') }}" class="nav-link {% if request.endpoint == 'achievement' %}active{% endif %}">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3"/></svg>
+                    <span>Achievement</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="user-chip">
+                    <div class="avatar">{{ current_user.inisial if current_user else 'U' }}</div>
+                    <div class="user-meta">
+                        <strong>{{ current_user.nama if current_user else 'Pengguna' }}</strong>
+                        <small>{{ current_user.email if current_user else '' }}</small>
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-ghost btn-block">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5M21 12H9"/></svg>
+                    Keluar
+                </a>
+            </div>
+        </aside>
+
+        <div class="sidebar-overlay" id="sidebarOverlay"></div>
+
+        <div class="app-main">
+            <header class="topbar">
+                <button type="button" class="icon-btn menu-btn" id="menuBtn" aria-label="Buka menu">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+                </button>
+                <div class="page-title">
+                    <h1>{% block heading %}Dashboard{% endblock %}</h1>
+                    <p>{% block subheading %}Ringkasan aktivitas akademikmu.{% endblock %}</p>
+                </div>
+                <div class="topbar-meta">
+                    <div class="clock" id="clock">{{ today.strftime('%d/%m/%Y') }}</div>
+                </div>
+            </header>
+
+            <main class="content">
+                {% block content %}{% endblock %}
+            </main>
+        </div>
+    </div>
+    {% else %}
+    <div class="auth-shell">
+        <section class="auth-brand-side">
+            <div class="brand brand-light">
+                <img class="brand-logo" src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo StudyMate">
+                <div class="brand-text">
+                    <strong>Study<span class="mate">Mate</span></strong>
+                    <small>Buku catatan kuliah</small>
+                </div>
+            </div>
+            <div class="cover-label">
+            <h2>Semua aktivitas akademikmu, dalam satu tempat.</h2>
+            <p>Atur jadwal kuliah, tugas, ujian, target belajar, dan catat sesi belajarmu tanpa tersebar di banyak aplikasi.</p>
+            <ul class="auth-points">
+                <li><span class="check">&#10003;</span> Jadwal kuliah mingguan yang rapi</li>
+                <li><span class="check">&#10003;</span> Pantau deadline tugas dan ujian</li>
+                <li><span class="check">&#10003;</span> Target belajar dengan progres nyata</li>
+                <li><span class="check">&#10003;</span> Statistik jam belajar tujuh hari terakhir</li>
+            </ul>
+            </div>
+            <div class="auth-quote">
+                <p>"Disiplin kecil setiap hari lebih kuat daripada semangat sesaat."</p>
+                <span>StudyMate</span>
+            </div>
+        </section>
+        <section class="auth-panel">
+            {% block auth_content %}{% endblock %}
+        </section>
+    </div>
+    {% endif %}
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/timer.js') }}"></script>
+    {% block extra_scripts %}{% endblock %}
+</body>
+</html>

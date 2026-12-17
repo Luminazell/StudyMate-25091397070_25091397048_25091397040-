@@ -1,0 +1,297 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard - StudyMate{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block subheading %}Ringkasan aktivitas akademikmu hari ini.{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="tear-cal" aria-hidden="true">
+        <div class="tear-cal-top">{{ NAMA_BULAN[today.month - 1] }} {{ today.year }}</div>
+        <span class="tear-cal-day">{{ today.day }}</span>
+        <span class="tear-cal-week">{{ hari_ini }}</span>
+    </div>
+    <div class="hero-content">
+        <h2>{{ sapaan }}, {{ user.nama.split(' ')[0] }}.</h2>
+        <p>Fokus pada satu hal baik hari ini, lalu nikmati progresnya.</p>
+        <div class="hero-actions">
+            <a href="{{ url_for('tugas') }}" class="btn btn-primary">Tambah tugas</a>
+            <a href="{{ url_for('statistik') }}#sesi" class="btn btn-light">Catat sesi belajar</a>
+        </div>
+    </div>
+    <div class="hero-orbit" aria-hidden="true">
+        <div class="orbit-card">
+            <span>Jam belajar 7 hari</span>
+            <strong>{{ (menit_minggu / 60)|round(1) }} jam</strong>
+            <small>{{ menit_minggu }} menit tercatat</small>
+        </div>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card" style="--accent: #D4630A">
+        <div class="stat-top">
+            <span class="stat-label">Tugas aktif</span>
+            <span class="stat-mark" style="background: #FFE8D2; color: #9A4A00">T</span>
+        </div>
+        <strong class="stat-value">{{ jumlah_tugas_aktif }}</strong>
+        <span class="stat-note">Belum diselesaikan</span>
+    </article>
+    <article class="stat-card" style="--accent: #E1322B">
+        <div class="stat-top">
+            <span class="stat-label">Ujian mendatang</span>
+            <span class="stat-mark" style="background: #FFDAD7; color: #A81F19">U</span>
+        </div>
+        <strong class="stat-value">{{ jumlah_ujian_aktif }}</strong>
+        <span class="stat-note">Perlu persiapan</span>
+    </article>
+    <article class="stat-card" style="--accent: #0B8A5F">
+        <div class="stat-top">
+            <span class="stat-label">Target aktif</span>
+            <span class="stat-mark" style="background: #D3F2E5; color: #0A5C42">TB</span>
+        </div>
+        <strong class="stat-value">{{ jumlah_target_aktif }}</strong>
+        <span class="stat-note">Sedang berjalan</span>
+    </article>
+    <article class="stat-card" style="--accent: #0F1633">
+        <div class="stat-top">
+            <span class="stat-label">Jam belajar</span>
+            <span class="stat-mark" style="background: #E1E4EF; color: #0F1633">S</span>
+        </div>
+        <strong class="stat-value">{{ (menit_minggu / 60)|round(1) }}</strong>
+        <span class="stat-note">Total 7 hari terakhir</span>
+    </article>
+</section>
+
+<section class="streak-band">
+    <div class="streak-main">
+        <span class="eyebrow">Streak belajar</span>
+        <div class="streak-value"><strong>{{ streak.saat_ini }}</strong><span>hari</span></div>
+        <p>{{ streak.label }}</p>
+    </div>
+    <div class="streak-meta">
+        <div><span>Rekor terbaik</span><strong>{{ streak.terpanjang }} hari</strong></div>
+        <div><span>Total hari belajar</span><strong>{{ streak.total_hari }} hari</strong></div>
+        <div><span>Achievement dibuka</span><strong>{{ jumlah_pencapaian }} lencana</strong></div>
+    </div>
+    <a href="{{ url_for('achievement') }}" class="btn btn-secondary">Lihat achievement</a>
+</section>
+
+<section class="content-grid">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Jadwal hari ini</h3>
+                <p class="muted">Kelas dan kegiatan untuk hari {{ hari_ini }}.</p>
+            </div>
+            <a href="{{ url_for('jadwal') }}" class="link">Lihat semua</a>
+        </div>
+
+        {% if jadwal_hari_ini %}
+            <div class="stack">
+                {% for item in jadwal_hari_ini %}
+                <div class="list-row">
+                    <div class="time-box">
+                        <strong>{{ item.jam_mulai }}</strong>
+                        <span>{{ item.jam_selesai }}</span>
+                    </div>
+                    <div class="list-body">
+                        <strong>{{ item.judul }}</strong>
+                        <span class="muted">{{ item.mata_kuliah }}{% if item.ruang %} - {{ item.ruang }}{% endif %}</span>
+                    </div>
+                    <span class="chip chip-info">{{ item.hari }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-mark">J</span>
+                <p>Belum ada jadwal kuliah untuk hari ini.</p>
+                <a href="{{ url_for('jadwal') }}" class="btn btn-secondary btn-sm">Tambah jadwal</a>
+            </div>
+        {% endif %}
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Deadline tugas</h3>
+                <p class="muted">Tugas yang paling dekat tenggatnya.</p>
+            </div>
+            <a href="{{ url_for('tugas') }}" class="link">Lihat semua</a>
+        </div>
+
+        {% if tugas_mendatang %}
+            <div class="stack">
+                {% for item in tugas_mendatang %}
+                <div class="list-row">
+                    <span class="priority-dot" style="background: {{ item.warna }}"></span>
+                    <div class="list-body">
+                        <strong>{{ item.judul }}</strong>
+                        <span class="muted">{{ item.mata_kuliah }} - {{ item.deadline|tanggal }}</span>
+                    </div>
+                    {% if item.sisa_hari is not none %}
+                        {% if item.terlambat %}
+                            <span class="chip chip-danger">{{ -item.sisa_hari }} hari lewat</span>
+                        {% elif item.sisa_hari == 0 %}
+                            <span class="chip chip-warning">Hari ini</span>
+                        {% elif item.sisa_hari == 1 %}
+                            <span class="chip chip-warning">Besok</span>
+                        {% else %}
+                            <span class="chip chip-neutral">{{ item.sisa_hari }} hari</span>
+                        {% endif %}
+                    {% else %}
+                        <span class="chip chip-neutral">Tanpa deadline</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-mark">T</span>
+                <p>Tidak ada tugas aktif. Waktu yang tepat untuk belajar ringan.</p>
+                <a href="{{ url_for('tugas') }}" class="btn btn-secondary btn-sm">Tambah tugas</a>
+            </div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="content-grid">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Ujian mendatang</h3>
+                <p class="muted">Persiapkan dirimu lebih awal.</p>
+            </div>
+            <a href="{{ url_for('ujian') }}" class="link">Lihat semua</a>
+        </div>
+
+        {% if ujian_mendatang %}
+            <div class="stack">
+                {% for item in ujian_mendatang %}
+                <div class="list-row">
+                    <div class="date-box">
+                        <strong>{{ item.tanggal_ujian.day if item.tanggal_ujian else '-' }}</strong>
+                        <span>{{ item.tanggal_ujian.strftime('%b') if item.tanggal_ujian else '' }}</span>
+                    </div>
+                    <div class="list-body">
+                        <strong>{{ item.judul }}</strong>
+                        <span class="muted">{{ item.mata_kuliah }}{% if item.jam %} - {{ item.jam }}{% endif %}{% if item.ruang %} - {{ item.ruang }}{% endif %}</span>
+                    </div>
+                    {% if item.sisa_hari is not none %}
+                        <span class="chip {% if item.sisa_hari <= 3 %}chip-danger{% else %}chip-neutral{% endif %}">
+                            {% if item.sisa_hari < 0 %}Sudah lewat{% elif item.sisa_hari == 0 %}Hari ini{% else %}{{ item.sisa_hari }} hari{% endif %}
+                        </span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-mark">U</span>
+                <p>Belum ada ujian yang dijadwalkan.</p>
+                <a href="{{ url_for('ujian') }}" class="btn btn-secondary btn-sm">Tambah ujian</a>
+            </div>
+        {% endif %}
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Aktivitas terbaru</h3>
+                <p class="muted">Semua aktivitas yang baru kamu buat.</p>
+            </div>
+        </div>
+
+        {% if aktivitas_terbaru %}
+            <div class="stack">
+                {% for item in aktivitas_terbaru %}
+                <div class="list-row">
+                    <span class="activity-mark" style="background: {{ item.warna }}">{{ item.icon }}</span>
+                    <div class="list-body">
+                        <strong>{{ item.judul }}</strong>
+                        <span class="muted">{{ item.label }} - {{ item.ringkasan }}</span>
+                    </div>
+                    {% if item.selesai %}
+                        <span class="chip chip-success">Selesai</span>
+                    {% else %}
+                        <span class="chip chip-neutral">Aktif</span>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-mark">SM</span>
+                <p>Mulai dengan menambahkan jadwal atau tugas pertamamu.</p>
+                <a href="{{ url_for('jadwal') }}" class="btn btn-secondary btn-sm">Mulai sekarang</a>
+            </div>
+        {% endif %}
+    </article>
+</section>
+
+<section class="content-grid">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Prioritas otomatis</h3>
+                <p class="muted">Tugas yang sebaiknya diselesaikan lebih dulu.</p>
+            </div>
+            <a href="{{ url_for('tugas', urut='prioritas') }}" class="link">Atur prioritas</a>
+        </div>
+
+        {% if rekomendasi %}
+            <div class="stack">
+                {% for item in rekomendasi %}
+                <div class="list-row">
+                    <span class="rank-mark">#{{ item.peringkat }}</span>
+                    <div class="list-body">
+                        <strong>{{ item.tugas.judul }}</strong>
+                        <span class="muted">{{ item.alasan }}</span>
+                    </div>
+                    <span class="chip" style="background: {{ item.warna }}22; color: {{ item.warna }}">{{ item.level }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-mark">P</span>
+                <p>Tidak ada tugas aktif untuk diurutkan.</p>
+            </div>
+        {% endif %}
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Achievement terbaru</h3>
+                <p class="muted">Lencana yang sudah kamu buka.</p>
+            </div>
+            <a href="{{ url_for('achievement') }}" class="link">Lihat semua</a>
+        </div>
+
+        {% set dibuka = pencapaian|selectattr('dicapai')|list %}
+        {% if dibuka %}
+            <div class="stack">
+                {% for item in dibuka[:3] %}
+                <div class="list-row">
+                    <span class="activity-mark" style="background: {{ item.warna }}">{{ item.ikon }}</span>
+                    <div class="list-body">
+                        <strong>{{ item.nama }}</strong>
+                        <span class="muted">{{ item.deskripsi }}</span>
+                    </div>
+                    <span class="chip chip-success">Dibuka</span>
+                </div>
+                {% endfor %}
+            </div>
+        {% else %}
+            <div class="empty-state">
+                <span class="empty-mark">AC</span>
+                <p>Catat sesi belajar pertamamu untuk membuka lencana.</p>
+            </div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}
+
+

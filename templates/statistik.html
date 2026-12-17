@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+
+{% block title %}Statistik - StudyMate{% endblock %}
+{% block heading %}Statistik{% endblock %}
+{% block subheading %}Lihat ritme belajarmu dan progres yang sudah kamu capai.{% endblock %}
+
+{% block content %}
+<section class="stats-grid">
+    <article class="stat-card" style="--accent: #0F1633">
+        <div class="stat-top"><span class="stat-label">Total sesi</span></div>
+        <strong class="stat-value">{{ total_sesi }}</strong>
+        <span class="stat-note">Sesi belajar tercatat</span>
+    </article>
+    <article class="stat-card" style="--accent: #0F1633">
+        <div class="stat-top"><span class="stat-label">Total jam belajar</span></div>
+        <strong class="stat-value">{{ total_jam }}</strong>
+        <span class="stat-note">Dari {{ total_menit }} menit</span>
+    </article>
+    <article class="stat-card" style="--accent: #0B8A5F">
+        <div class="stat-top"><span class="stat-label">Rata-rata per sesi</span></div>
+        <strong class="stat-value">{{ rata_menit }}</strong>
+        <span class="stat-note">Menit per sesi</span>
+    </article>
+    <article class="stat-card" style="--accent: #D4630A">
+        <div class="stat-top"><span class="stat-label">Progres target</span></div>
+        <strong class="stat-value">{{ target_progress }}%</strong>
+        <span class="stat-note">Dari seluruh target belajar</span>
+    </article>
+</section>
+
+<section class="streak-band">
+    <div class="streak-main">
+        <span class="eyebrow">Streak belajar</span>
+        <div class="streak-value"><strong>{{ streak.saat_ini }}</strong><span>hari</span></div>
+        <p>{{ streak.label }}</p>
+    </div>
+    <div class="streak-meta">
+        <div><span>Rekor terbaik</span><strong>{{ streak.terpanjang }} hari</strong></div>
+        <div><span>Total hari belajar</span><strong>{{ streak.total_hari }} hari</strong></div>
+        <div><span>Achievement dibuka</span><strong>{{ jumlah_pencapaian }} lencana</strong></div>
+    </div>
+    <a href="{{ url_for('achievement') }}" class="btn btn-secondary">Lihat achievement</a>
+</section>
+
+<section class="content-grid">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Aktivitas belajar 7 hari</h3>
+                <p class="muted">Total menit belajar per hari.</p>
+            </div>
+        </div>
+        <div class="chart">
+            {% for item in harian %}
+            <div class="chart-col">
+                <div class="chart-value">{{ item.menit }}m</div>
+                <div class="chart-track">
+                    <span class="chart-bar" style="height: {{ item.persen if item.persen > 0 else 2 }}%"></span>
+                </div>
+                <div class="chart-label">{{ item.hari }}</div>
+                <div class="chart-date">{{ item.label }}</div>
+            </div>
+            {% endfor %}
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Penyelesaian aktivitas</h3>
+                <p class="muted">Perbandingan aktivitas selesai dan total.</p>
+            </div>
+        </div>
+        <div class="stack">
+            {% for item in ringkasan_tipe %}
+            <div class="breakdown">
+                <div class="breakdown-head">
+                    <span><span class="priority-dot" style="background: {{ item.warna }}"></span>{{ item.label }}</span>
+                    <strong>{{ item.selesai }}/{{ item.total }}</strong>
+                </div>
+                <div class="progress">
+                    <span style="width: {{ item.persen }}%; background: {{ item.warna }}"></span>
+                </div>
+                <span class="breakdown-note">{{ item.persen }}% selesai</span>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="mini-grid">
+            <div class="mini-stat"><span>Tugas selesai</span><strong>{{ tugas_selesai }}/{{ jumlah_tugas }}</strong></div>
+            <div class="mini-stat"><span>Ujian selesai</span><strong>{{ ujian_selesai }}/{{ jumlah_ujian }}</strong></div>
+            <div class="mini-stat"><span>Target tercapai</span><strong>{{ target_selesai }}/{{ jumlah_target }}</strong></div>
+        </div>
+    </article>
+</section>
+
+<section class="card">
+    <div class="card-head">
+        <div>
+            <h3>Progres achievement</h3>
+            <p class="muted">{{ jumlah_pencapaian }} dari {{ pencapaian|length }} lencana sudah terbuka.</p>
+        </div>
+        <a href="{{ url_for('achievement') }}" class="link">Lihat detail</a>
+    </div>
+    <div class="achievement-grid achievement-grid-compact">
+        {% for item in pencapaian %}
+        <div class="achievement-card {% if not item.dicapai %}is-locked{% endif %}">
+            <span class="achievement-icon" style="background: {{ item.warna }}">{{ item.ikon }}</span>
+            <div class="achievement-body">
+                <strong>{{ item.nama }}</strong>
+                <span class="muted">{{ item.label_nilai }}</span>
+                <div class="progress"><span style="width: {{ item.progres }}%; background: {{ item.warna }}"></span></div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="content-grid" id="sesi">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Catat sesi belajar</h3>
+                <p class="muted">Simpan durasi belajar supaya statistik tetap akurat.</p>
+            </div>
+        </div>
+        <form method="post" action="{{ url_for('sesi_belajar') }}" class="form">
+            <input type="hidden" name="next" value="{{ url_for('statistik') }}#sesi">
+            <div class="field-row">
+                <div class="field">
+                    <label for="judul">Topik belajar</label>
+                    <input type="text" id="judul" name="judul" placeholder="Contoh: Latihan soal limit" required>
+                </div>
+                <div class="field">
+                    <label for="mata_kuliah">Mata kuliah</label>
+                    <input type="text" id="mata_kuliah" name="mata_kuliah" placeholder="Contoh: Kalkulus">
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label for="durasi_menit">Durasi (menit)</label>
+                    <input type="number" id="durasi_menit" name="durasi_menit" min="1" step="1" placeholder="60" required>
+                </div>
+                <div class="field">
+                    <label for="tanggal">Tanggal</label>
+                    <input type="date" id="tanggal" name="tanggal" value="{{ today.isoformat() }}">
+                </div>
+            </div>
+            <div class="field">
+                <label for="catatan">Catatan (opsional)</label>
+                <textarea id="catatan" name="catatan" rows="2" placeholder="Apa yang kamu pelajari hari ini?"></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Simpan sesi</button>
+        </form>
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Sesi terakhir</h3>
+                <p class="muted">Lima catatan belajar terbaru.</p>
+            </div>
+        </div>
+        {% if sesi_terakhir %}
+        <div class="stack">
+            {% for item in sesi_terakhir %}
+            <div class="list-row">
+                <span class="activity-mark" style="background: {{ item.warna }}">{{ item.icon }}</span>
+                <div class="list-body">
+                    <strong>{{ item.judul }}</strong>
+                    <span class="muted">{{ item.mata_kuliah }} - {{ item.durasi_menit }} menit - {{ item.tanggal|tanggal }}</span>
+                </div>
+                <span class="chip chip-neutral">{{ item.durasi_jam }} jam</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-mark">S</span>
+            <h4>Belum ada sesi belajar</h4>
+            <p>Catat sesi pertamamu menggunakan form di samping.</p>
+        </div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}
+
+

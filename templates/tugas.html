@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+
+{% block title %}Tugas - StudyMate{% endblock %}
+{% block heading %}Tugas{% endblock %}
+{% block subheading %}Catat, prioritas, dan selesaikan tugas tepat waktu.{% endblock %}
+
+{% block content %}
+<details class="card form-details">
+    <summary class="details-summary">
+        <span class="btn btn-primary">Tambah tugas</span>
+        <span class="muted">Tentukan deadline dan prioritasnya.</span>
+    </summary>
+    <form method="post" class="form form-grid">
+        <div class="field">
+            <label for="judul">Judul tugas</label>
+            <input type="text" id="judul" name="judul" placeholder="Contoh: Laporan Praktikum 3" required>
+        </div>
+        <div class="field">
+            <label for="mata_kuliah">Mata kuliah</label>
+            <input type="text" id="mata_kuliah" name="mata_kuliah" placeholder="Contoh: Basis Data">
+        </div>
+        <div class="field">
+            <label for="deadline">Deadline</label>
+            <input type="date" id="deadline" name="deadline">
+        </div>
+        <div class="field">
+            <label for="prioritas">Prioritas</label>
+            <select id="prioritas" name="prioritas">
+                <option value="Rendah">Rendah</option>
+                <option value="Sedang" selected>Sedang</option>
+                <option value="Tinggi">Tinggi</option>
+            </select>
+        </div>
+        <div class="field field-full">
+            <label for="deskripsi">Detail tugas (opsional)</label>
+            <textarea id="deskripsi" name="deskripsi" rows="2" placeholder="Contoh: kerjakan bab 1-3 dan buat diagram ERD"></textarea>
+        </div>
+        <div class="form-actions field-full">
+            <button type="submit" class="btn btn-primary">Simpan tugas</button>
+        </div>
+    </form>
+</details>
+
+<section class="card priority-panel">
+    <div class="card-head">
+        <div>
+            <h3>Rekomendasi prioritas otomatis</h3>
+            <p class="muted">Diurutkan dari deadline terdekat dan tingkat prioritas tugas.</p>
+        </div>
+        <a href="{{ url_for('tugas', urut='prioritas') }}" class="link">Urutkan daftar</a>
+    </div>
+
+    {% if prioritas %}
+        <div class="stack">
+            {% for item in prioritas[:5] %}
+            <div class="list-row">
+                <span class="rank-mark">#{{ item.peringkat }}</span>
+                <div class="list-body">
+                    <strong>{{ item.tugas.judul }}</strong>
+                    <span class="muted">{{ item.alasan }}</span>
+                </div>
+                <span class="chip" style="background: {{ item.warna }}22; color: {{ item.warna }}">{{ item.level }}</span>
+                <span class="score-mark">{{ item.skor }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="empty-state">
+            <span class="empty-mark">P</span>
+            <p>Tambahkan tugas aktif untuk melihat rekomendasi prioritas.</p>
+        </div>
+    {% endif %}
+</section>
+
+<section class="stats-grid stats-grid-3">
+    <article class="stat-card" style="--accent: #D4630A">
+        <div class="stat-top"><span class="stat-label">Total tugas</span></div>
+        <strong class="stat-value">{{ daftar|length }}</strong>
+        <span class="stat-note">Semua tugas tercatat</span>
+    </article>
+    <article class="stat-card" style="--accent: #E1322B">
+        <div class="stat-top"><span class="stat-label">Belum selesai</span></div>
+        <strong class="stat-value">{{ jumlah_aktif }}</strong>
+        <span class="stat-note">Perlu dikerjakan</span>
+    </article>
+    <article class="stat-card" style="--accent: #0B8A5F">
+        <div class="stat-top"><span class="stat-label">Selesai</span></div>
+        <strong class="stat-value">{{ jumlah_selesai }}</strong>
+        <span class="stat-note">Kerja bagus</span>
+    </article>
+</section>
+
+<div class="section-head">
+    <div>
+        <h3>Daftar tugas</h3>
+        <p class="muted">
+            {% if urut == 'prioritas' %}Diurutkan dari prioritas otomatis.{% else %}Diurutkan dari deadline terdekat.{% endif %}
+        </p>
+    </div>
+    <div class="sort-tabs">
+        <a href="{{ url_for('tugas') }}" class="sort-tab {% if urut != 'prioritas' %}active{% endif %}">Deadline</a>
+        <a href="{{ url_for('tugas', urut='prioritas') }}" class="sort-tab {% if urut == 'prioritas' %}active{% endif %}">Prioritas otomatis</a>
+    </div>
+</div>
+
+{% if daftar %}
+<div class="item-list">
+    {% for item in daftar %}
+    <article class="item-card {% if item.selesai %}is-done{% endif %}">
+        <span class="item-accent" style="background: {{ item.warna }}"></span>
+        <div class="item-body">
+            <div class="item-head">
+                <h4>{{ item.judul }}</h4>
+                <span class="chip chip-priority-{{ item.prioritas|lower }}">{{ item.prioritas }}</span>
+                {% if not item.selesai and prioritas_peta.get(item.id) %}
+                <span class="chip" style="background: {{ prioritas_peta[item.id].warna }}22; color: {{ prioritas_peta[item.id].warna }}">
+                    #{{ prioritas_peta[item.id].peringkat }} {{ prioritas_peta[item.id].level }}
+                </span>
+                {% endif %}
+                {% if item.selesai %}
+                <span class="chip chip-success">Selesai</span>
+                {% elif item.terlambat %}
+                <span class="chip chip-danger">Terlambat</span>
+                {% endif %}
+            </div>
+            <p class="item-meta">{{ item.mata_kuliah }} - Deadline {{ item.deadline|tanggal }}</p>
+            {% if item.deadline and not item.selesai %}
+            <p class="item-meta">
+                {% if item.sisa_hari < 0 %}
+                    Sudah lewat {{ -item.sisa_hari }} hari dari deadline.
+                {% elif item.sisa_hari == 0 %}
+                    Deadline hari ini. Selesaikan sekarang.
+                {% elif item.sisa_hari == 1 %}
+                    Deadline besok.
+                {% else %}
+                    Tersisa {{ item.sisa_hari }} hari lagi.
+                {% endif %}
+            </p>
+            {% endif %}
+            {% if item.deskripsi %}
+            <p class="item-desc">{{ item.deskripsi }}</p>
+            {% endif %}
+        </div>
+        <div class="item-actions">
+            <form method="post" action="{{ url_for('aktivitas_status', aktivitas_id=item.id) }}">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                    {% if item.selesai %}Aktifkan{% else %}Tandai selesai{% endif %}
+                </button>
+            </form>
+            <form method="post" action="{{ url_for('aktivitas_hapus', aktivitas_id=item.id) }}" data-confirm="Hapus tugas ini?">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Hapus</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+    <span class="empty-mark">T</span>
+    <h4>Belum ada tugas</h4>
+    <p>Tambahkan tugas pertama agar tidak ada deadline yang terlewat.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+

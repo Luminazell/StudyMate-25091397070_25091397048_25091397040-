@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+
+{% block title %}Achievement - StudyMate{% endblock %}
+{% block heading %}Achievement{% endblock %}
+{% block subheading %}Buka lencana setiap kali kamu mencapai target dan menjaga streak belajar.{% endblock %}
+
+{% block content %}
+<section class="progress-hero">
+    <div>
+        <span class="eyebrow light">Konsistensi belajar</span>
+        <h2>{{ streak.saat_ini }} hari</h2>
+        <p>{{ streak.label }} - Rekor terbaik {{ streak.terpanjang }} hari.</p>
+    </div>
+    <div class="progress-hero-bar">
+        <div class="progress progress-light">
+            <span style="width: {{ (jumlah_pencapaian / total_pencapaian * 100)|round(1) }}%"></span>
+        </div>
+        <div class="progress-hero-meta">
+            <span>{{ jumlah_pencapaian }} lencana dibuka</span>
+            <span>{{ total_pencapaian }} lencana tersedia</span>
+        </div>
+    </div>
+</section>
+
+<section class="stats-grid">
+    <article class="stat-card" style="--accent: #B7791F">
+        <div class="stat-top"><span class="stat-label">Lencana dibuka</span></div>
+        <strong class="stat-value">{{ jumlah_pencapaian }}</strong>
+        <span class="stat-note">Dari {{ total_pencapaian }} achievement</span>
+    </article>
+    <article class="stat-card" style="--accent: #6B7390">
+        <div class="stat-top"><span class="stat-label">Belum terbuka</span></div>
+        <strong class="stat-value">{{ total_pencapaian - jumlah_pencapaian }}</strong>
+        <span class="stat-note">Masih bisa kamu capai</span>
+    </article>
+    <article class="stat-card" style="--accent: #D4630A">
+        <div class="stat-top"><span class="stat-label">Streak saat ini</span></div>
+        <strong class="stat-value">{{ streak.saat_ini }}</strong>
+        <span class="stat-note">Hari belajar berturut-turut</span>
+    </article>
+    <article class="stat-card" style="--accent: #0B8A5F">
+        <div class="stat-top"><span class="stat-label">Rekor streak</span></div>
+        <strong class="stat-value">{{ streak.terpanjang }}</strong>
+        <span class="stat-note">Rentang terbaikmu sejauh ini</span>
+    </article>
+</section>
+
+<div class="section-head">
+    <div>
+        <h3>Semua achievement</h3>
+        <p class="muted">Lencana terbuka otomatis saat syaratnya terpenuhi.</p>
+    </div>
+</div>
+
+<section class="achievement-grid">
+    {% for item in pencapaian %}
+    <article class="achievement-card {% if not item.dicapai %}is-locked{% endif %}">
+        <span class="achievement-icon" style="background: {{ item.warna }}">{{ item.ikon }}</span>
+        <div class="achievement-head">
+            <h4>{{ item.nama }}</h4>
+            {% if item.dicapai %}
+            <span class="chip chip-success">Dibuka</span>
+            {% else %}
+            <span class="chip chip-neutral">Terkunci</span>
+            {% endif %}
+        </div>
+        <p class="muted achievement-desc">{{ item.deskripsi }}</p>
+        <div class="progress"><span style="width: {{ item.progres }}%; background: {{ item.warna }}"></span></div>
+        <div class="progress-meta">
+            <span>{{ item.label_nilai }}</span>
+            <strong>{{ item.progres }}%</strong>
+        </div>
+        {% if item.dicapai %}
+        <span class="achievement-date">Dibuka {{ item.tanggal_dicapai|tanggal }}</span>
+        {% endif %}
+    </article>
+    {% endfor %}
+</section>
+{% endblock %}

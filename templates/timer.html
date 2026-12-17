@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Timer Belajar - StudyMate{% endblock %}
+{% block heading %}Timer Belajar{% endblock %}
+{% block subheading %}Fokus selama durasi yang kamu tentukan, lalu simpan hasilnya otomatis.{% endblock %}
+
+{% block content %}
+<section class="timer-panel" id="timerPanel"
+         data-user-id="{{ session['user_id'] }}"
+         data-simpan-url="{{ url_for('timer_selesai') }}"
+         data-redirect-url="{{ url_for('statistik') }}">
+    <div class="timer-main">
+        <div class="timer-head">
+            <span class="eyebrow">Sesi belajar</span>
+            <span class="chip chip-neutral" id="timerStatus">Siap</span>
+        </div>
+
+        <div class="timer-display" id="timerDisplay">00:00:00</div>
+        <p class="muted" id="timerSisa">Atur durasi lalu tekan Mulai.</p>
+
+        <div class="timer-track">
+            <span id="timerProgress"></span>
+        </div>
+        <div class="timer-target" id="timerTargetInfo">Target: belum diatur</div>
+
+        <div class="timer-actions">
+            <button type="button" class="btn btn-primary" id="timerStart">Mulai</button>
+            <button type="button" class="btn btn-secondary" id="timerPause" hidden>Jeda</button>
+            <button type="button" class="btn btn-secondary" id="timerResume" hidden>Lanjutkan</button>
+            <button type="button" class="btn btn-light" id="timerSelesai" hidden>Selesai</button>
+            <button type="button" class="btn btn-ghost" id="timerReset" hidden>Atur ulang</button>
+        </div>
+    </div>
+
+    <div class="timer-config">
+        <h3>Atur durasi</h3>
+        <p class="muted">Saat tombol Jeda ditekan, waktu berhenti dan tidak dihitung.</p>
+
+        <form id="timerForm" class="form">
+            <div class="field-row">
+                <div class="field">
+                    <label for="timerJam">Jam</label>
+                    <input type="number" id="timerJam" min="0" max="12" step="1" value="1">
+                </div>
+                <div class="field">
+                    <label for="timerMenit">Menit</label>
+                    <input type="number" id="timerMenit" min="0" max="59" step="1" value="0">
+                </div>
+            </div>
+            <div class="field">
+                <label for="timerJudul">Topik belajar</label>
+                <input type="text" id="timerJudul" placeholder="Contoh: Latihan soal limit" maxlength="120">
+            </div>
+            <div class="field">
+                <label for="timerMataKuliah">Mata kuliah</label>
+                <input type="text" id="timerMataKuliah" placeholder="Contoh: Kalkulus" maxlength="80">
+            </div>
+        </form>
+
+        <div class="timer-tips">
+            <strong>Cara kerja tombol:</strong>
+            <ul>
+                <li><b>Mulai</b> menjalankan timer sesuai durasi yang dimasukkan.</li>
+                <li><b>Jeda</b> menghentikan sementara; durasi jeda tidak dihitung.</li>
+                <li><b>Lanjutkan</b> menyambung waktu dari posisi jeda.</li>
+                <li><b>Selesai</b> menyimpan sesi walaupun durasi belum habis.</li>
+                <li>Jika durasi terpenuhi, timer selesai otomatis.</li>
+            </ul>
+        </div>
+    </div>
+</section>
+
+<section class="content-grid">
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Konsistensi belajarmu</h3>
+                <p class="muted">Setiap sesi timer ikut menghitung streak.</p>
+            </div>
+            <a href="{{ url_for('achievement') }}" class="link">Achievement</a>
+        </div>
+        <div class="stack">
+            <div class="list-row">
+                <span class="rank-mark">{{ streak.saat_ini }}</span>
+                <div class="list-body">
+                    <strong>Streak saat ini</strong>
+                    <span class="muted">{{ streak.label }}</span>
+                </div>
+            </div>
+            <div class="list-row">
+                <span class="rank-mark">{{ streak.terpanjang }}</span>
+                <div class="list-body">
+                    <strong>Rekor terbaik</strong>
+                    <span class="muted">Hari berturut-turut terbanyak.</span>
+                </div>
+            </div>
+            <div class="list-row">
+                <span class="rank-mark">{{ menit_minggu }}</span>
+                <div class="list-body">
+                    <strong>Menit 7 hari terakhir</strong>
+                    <span class="muted">Termasuk sesi dari timer.</span>
+                </div>
+            </div>
+        </div>
+    </article>
+
+    <article class="card">
+        <div class="card-head">
+            <div>
+                <h3>Sesi terakhir</h3>
+                <p class="muted">Lima catatan belajar terbaru.</p>
+            </div>
+            <a href="{{ url_for('statistik') }}" class="link">Statistik</a>
+        </div>
+        {% if sesi_terakhir %}
+        <div class="stack">
+            {% for item in sesi_terakhir %}
+            <div class="list-row">
+                <span class="activity-mark" style="background: {{ item.warna }}">{{ item.icon }}</span>
+                <div class="list-body">
+                    <strong>{{ item.judul }}</strong>
+                    <span class="muted">{{ item.mata_kuliah }} - {{ item.durasi_menit }} menit - {{ item.tanggal|tanggal }}</span>
+                </div>
+                <span class="chip chip-neutral">{{ item.durasi_jam }} jam</span>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-mark">S</span>
+            <p>Belum ada sesi belajar. Mulai timer pertamamu.</p>
+        </div>
+        {% endif %}
+    </article>
+</section>
+{% endblock %}

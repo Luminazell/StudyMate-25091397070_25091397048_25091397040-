@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block title %}Ujian - StudyMate{% endblock %}
+{% block heading %}Ujian{% endblock %}
+{% block subheading %}Jadwalkan ujian dan siapkan strategi belajarmu.{% endblock %}
+
+{% block content %}
+<details class="card form-details">
+    <summary class="details-summary">
+        <span class="btn btn-primary">Tambah ujian</span>
+        <span class="muted">Catat tanggal, jam, dan ruang ujian.</span>
+    </summary>
+    <form method="post" class="form form-grid">
+        <div class="field">
+            <label for="judul">Nama ujian</label>
+            <input type="text" id="judul" name="judul" placeholder="Contoh: UTS Algoritma" required>
+        </div>
+        <div class="field">
+            <label for="mata_kuliah">Mata kuliah</label>
+            <input type="text" id="mata_kuliah" name="mata_kuliah" placeholder="Contoh: Algoritma & Struktur Data">
+        </div>
+        <div class="field">
+            <label for="tanggal_ujian">Tanggal ujian</label>
+            <input type="date" id="tanggal_ujian" name="tanggal_ujian">
+        </div>
+        <div class="field">
+            <label for="jam">Jam</label>
+            <input type="time" id="jam" name="jam">
+        </div>
+        <div class="field">
+            <label for="ruang">Ruang</label>
+            <input type="text" id="ruang" name="ruang" placeholder="Contoh: Aula / B.301">
+        </div>
+        <div class="field">
+            <label for="deskripsi">Materi yang diuji (opsional)</label>
+            <input type="text" id="deskripsi" name="deskripsi" placeholder="Contoh: bab 1-5 dan studi kasus">
+        </div>
+        <div class="form-actions field-full">
+            <button type="submit" class="btn btn-primary">Simpan ujian</button>
+        </div>
+    </form>
+</details>
+
+<section class="stats-grid stats-grid-3">
+    <article class="stat-card" style="--accent: #E1322B">
+        <div class="stat-top"><span class="stat-label">Total ujian</span></div>
+        <strong class="stat-value">{{ daftar|length }}</strong>
+        <span class="stat-note">Semua ujian tercatat</span>
+    </article>
+    <article class="stat-card" style="--accent: #D4630A">
+        <div class="stat-top"><span class="stat-label">Akan datang</span></div>
+        <strong class="stat-value">{{ jumlah_aktif }}</strong>
+        <span class="stat-note">Perlu persiapan</span>
+    </article>
+    <article class="stat-card" style="--accent: #0B8A5F">
+        <div class="stat-top"><span class="stat-label">Selesai</span></div>
+        <strong class="stat-value">{{ jumlah_selesai }}</strong>
+        <span class="stat-note">Sudah dilalui</span>
+    </article>
+</section>
+
+<div class="section-head">
+    <div>
+        <h3>Daftar ujian</h3>
+        <p class="muted">Urut berdasarkan tanggal ujian.</p>
+    </div>
+</div>
+
+{% if daftar %}
+<div class="item-list">
+    {% for item in daftar %}
+    <article class="item-card {% if item.selesai %}is-done{% endif %}">
+        <span class="item-accent" style="background: {{ item.warna }}"></span>
+        <div class="date-box date-box-lg">
+            <strong>{{ item.tanggal_ujian.day if item.tanggal_ujian else '-' }}</strong>
+            <span>{{ item.tanggal_ujian.strftime('%b') if item.tanggal_ujian else '' }}</span>
+        </div>
+        <div class="item-body">
+            <div class="item-head">
+                <h4>{{ item.judul }}</h4>
+                {% if item.selesai %}
+                <span class="chip chip-success">Selesai</span>
+                {% elif item.sisa_hari is not none and item.sisa_hari >= 0 %}
+                <span class="chip {% if item.sisa_hari <= 3 %}chip-danger{% else %}chip-neutral{% endif %}">
+                    {% if item.sisa_hari == 0 %}Hari ini{% else %}{{ item.sisa_hari }} hari lagi{% endif %}
+                </span>
+                {% endif %}
+            </div>
+            <p class="item-meta">{{ item.ringkasan }}</p>
+            {% if item.deskripsi %}
+            <p class="item-desc">{{ item.deskripsi }}</p>
+            {% endif %}
+        </div>
+        <div class="item-actions">
+            <form method="post" action="{{ url_for('aktivitas_status', aktivitas_id=item.id) }}">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm">
+                    {% if item.selesai %}Aktifkan{% else %}Tandai selesai{% endif %}
+                </button>
+            </form>
+            <form method="post" action="{{ url_for('aktivitas_hapus', aktivitas_id=item.id) }}" data-confirm="Hapus jadwal ujian ini?">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Hapus</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+    <span class="empty-mark">U</span>
+    <h4>Belum ada ujian</h4>
+    <p>Tambahkan jadwal ujian agar persiapanmu lebih terarah.</p>
+</div>
+{% endif %}
+{% endblock %}
+
+

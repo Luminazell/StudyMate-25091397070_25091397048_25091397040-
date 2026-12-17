@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}Target Belajar - StudyMate{% endblock %}
+{% block heading %}Target Belajar{% endblock %}
+{% block subheading %}Tetapkan target yang realistis dan lihat progresmu bertambah.{% endblock %}
+
+{% block content %}
+<section class="progress-hero">
+    <div>
+        <span class="eyebrow light">Progres keseluruhan</span>
+        <h2>{{ progress_keseluruhan }}%</h2>
+        <p>{{ tercapai_jam }} jam tercapai dari total {{ total_jam }} jam target.</p>
+    </div>
+    <div class="progress-hero-bar">
+        <div class="progress progress-light">
+            <span style="width: {{ progress_keseluruhan }}%"></span>
+        </div>
+        <div class="progress-hero-meta">
+            <span>{{ daftar|length }} target</span>
+            <span>{{ target_selesai }} tercapai</span>
+        </div>
+    </div>
+</section>
+
+<details class="card form-details">
+    <summary class="details-summary">
+        <span class="btn btn-primary">Buat target baru</span>
+        <span class="muted">Contoh: menyelesaikan 20 jam belajar statistik.</span>
+    </summary>
+    <form method="post" class="form form-grid">
+        <div class="field">
+            <label for="judul">Nama target</label>
+            <input type="text" id="judul" name="judul" placeholder="Contoh: Kuasai dasar Statistik" required>
+        </div>
+        <div class="field">
+            <label for="target_jam">Target jam</label>
+            <input type="number" id="target_jam" name="target_jam" min="0.5" step="0.5" placeholder="20" required>
+        </div>
+        <div class="field">
+            <label for="deadline">Deadline</label>
+            <input type="date" id="deadline" name="deadline">
+        </div>
+        <div class="field">
+            <label for="deskripsi">Catatan (opsional)</label>
+            <input type="text" id="deskripsi" name="deskripsi" placeholder="Contoh: fokus latihan soal dan ringkasan">
+        </div>
+        <div class="form-actions field-full">
+            <button type="submit" class="btn btn-primary">Simpan target</button>
+        </div>
+    </form>
+</details>
+
+<div class="section-head">
+    <div>
+        <h3>Daftar target</h3>
+        <p class="muted">Perbarui progres setiap kali selesai belajar.</p>
+    </div>
+</div>
+
+{% if daftar %}
+<div class="item-list">
+    {% for item in daftar %}
+    <article class="item-card item-card-progress {% if item.selesai %}is-done{% endif %}">
+        <span class="item-accent" style="background: {{ item.warna }}"></span>
+        <div class="item-body">
+            <div class="item-head">
+                <h4>{{ item.judul }}</h4>
+                {% if item.selesai %}
+                <span class="chip chip-success">Tercapai</span>
+                {% else %}
+                <span class="chip chip-neutral">Berjalan</span>
+                {% endif %}
+            </div>
+            <p class="item-meta">Deadline {{ item.deadline|tanggal }}{% if item.deskripsi %} - {{ item.deskripsi }}{% endif %}</p>
+            <div class="progress">
+                <span style="width: {{ item.progress }}%"></span>
+            </div>
+            <div class="progress-meta">
+                <span>{{ item.jam_tercapai|round(1) }} / {{ item.target_jam|round(1) }} jam</span>
+                <strong>{{ item.progress }}%</strong>
+            </div>
+        </div>
+        <div class="item-actions">
+            <form method="post" action="{{ url_for('target_progres', aktivitas_id=item.id) }}" class="inline-form">
+                <input type="number" name="jam" min="0.25" step="0.25" placeholder="Jam" aria-label="Tambah jam belajar" required>
+                <button type="submit" class="btn btn-secondary btn-sm">Tambah</button>
+            </form>
+            <form method="post" action="{{ url_for('aktivitas_hapus', aktivitas_id=item.id) }}" data-confirm="Hapus target belajar ini?">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <button type="submit" class="btn btn-ghost btn-sm text-danger">Hapus</button>
+            </form>
+        </div>
+    </article>
+    {% endfor %}
+</div>
+{% else %}
+<div class="card empty-state">
+    <span class="empty-mark">TB</span>
+    <h4>Belum ada target belajar</h4>
+    <p>Mulai dari target kecil, misalnya 5 jam belajar minggu ini.</p>
+</div>
+{% endif %}
+{% endblock %}
